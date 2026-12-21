@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "SQL Ascent",
+  "short_name": "SQL Ascent",
+  "description": "Learn SQL by climbing a mountain of real challenges.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141842",
+  "theme_color": "#141842",
+  "icons": [
+    { "src": "iconsmall.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
