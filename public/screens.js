@@ -39,11 +39,11 @@ function viewWelcome() {
   return `<div class="landing"><section class="hero"><div class="sun"></div>
     <div class="ridge">${ridge(1600, 420, 5, 7, '#6a5a9c')}</div><div class="ridge r2">${ridge(1600, 380, 9, 6, '#3f4a86')}</div><div class="ridge r3">${ridge(1600, 300, 23, 8, '#1f3d57')}</div>
     <div class="ridge r4"><svg viewBox="0 0 1600 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${treeline()}<rect y="146" width="1600" height="20" fill="#0c2f2a"/></svg></div>
-    <div class="herobody"><div><h1>Get disgustingly good at SQL</h1><p>Climb a mountain of 104 real challenges, watch queries come alive, and beat 18 ridiculous bosses. Free, with no account.</p>
+    <div class="herobody"><div><h1>Get disgustingly good at SQL</h1><p>Climb a mountain of ${ALL.length} real challenges, watch queries come alive, and beat ${WORLDS.length} ridiculous bosses. Free, with no account.</p>
       <div class="row"><a class="btn gold" href="#/w/1">Start climbing</a><a class="btn glass" href="#/map">See the map</a></div></div>
       <div class="demo" aria-hidden="true"><pre id="demoq"></pre><div id="demor"></div></div></div></section>
-    <section class="band two"><div><h2>See what a query does to the rows</h2><p>Every topic opens with an animation you can play, pause and step through. Joins, windows and NULLs stop being abstract once you've watched them move.</p></div>${vizHtml(3)}</section>
-    <section class="band"><h2>Every topic ends in a boss</h2><p>No hints and a ticking clock. Win, and the trail opens.</p><ul class="lineup">${[2, 3, 8, 12, 16, 17].map(i => `<li>${monster(i)}<b>${BOSSES[i][0]}</b><span>${esc(WORLDS[i].topic)}</span></li>`).join('')}</ul></section>
+    <section class="band two"><div><h2>See what a query does to the rows</h2><p>Every topic opens with an animation you can play, pause and step through. Joins, windows and NULLs stop being abstract once you've watched them move.</p></div>${vizHtml(at(4))}</section>
+    <section class="band"><h2>Every topic ends in a boss</h2><p>No hints and a ticking clock. Win, and the trail opens.</p><ul class="lineup">${[3, 4, 9, 13, 'ai', 18].map(at).map(i => `<li>${monster(i)}<b>${BOSSES[i][0]}</b><span>${esc(WORLDS[i].topic)}</span></li>`).join('')}</ul></section>
     <section class="band two even"><div>${figureHtml('settle')}<h2>Built so it sticks</h2><p>Solved challenges come back after 1, 3, 7, 16 and 35 days, from a blank editor. Your answer runs on a real database, against data you can see and data you can't.</p></div>
       <div>${figureHtml('padlock')}<h2>Yours, and private</h2><p>Your queries and progress stay in your browser. The path follows the chapters of the free 30-hour <a href="https://www.youtube.com/watch?v=SSKVgrwhzus" target="_blank" rel="noopener">SQL course by Data With Baraa</a>. SQL Ascent is an independent companion and isn't affiliated with it.</p></div></section>
     <section class="cta"><h2>The first step is SELECT</h2><a class="btn gold" href="#/w/1">Start climbing</a><p class="muted small">Interactive line figures by <a href="https://github.com/lucasmarkes/hairline" target="_blank" rel="noopener">Hairline</a></p></section></div>`;
@@ -79,11 +79,12 @@ function viewMap() {
     ${nb ? `<p class="nextbadge"><span>Next badge: <b>${nb.name}</b></span><span>${nb.n} of ${nb.goal}</span>${badgeBar(nb.n, nb.goal)}</p>` : ''}</aside></div>`;
 }
 const STEP = 172, TIP = 250;
-const campNow = () => { const i = WORLDS.findIndex(w => !worldDone(w)); return i < 0 ? 17 : i; };
+/* The first unbeaten stop, ignoring extra stops that were skipped. */
+const campNow = () => { const i = WORLDS.findIndex((w, k) => !worldDone(w) && !(w.extra && WORLDS.slice(k).some(worldDone))); return i < 0 ? WORLDS.length - 1 : i; };
 let mapSeen = false;
 /* Positions are computed in pixels, so the trail and camps line up at any width. */
 function drawMap() {
-  const el = $('.mapscene'), W = el.clientWidth, small = W < 820, base = small ? 300 : 250, H = TIP + 210 + STEP * 17 + base;
+  const el = $('.mapscene'), W = el.clientWidth, small = W < 820, base = small ? 300 : 250, H = TIP + 210 + STEP * (WORLDS.length - 1) + base;
   el.style.height = H + 'px';
   const mx = small ? W / 2 : Math.max(W * .58, 610), f = y => (y - TIP) / (H - TIP);
   const pos = i => {
@@ -92,9 +93,9 @@ function drawMap() {
   };
   $('#mtn').innerHTML = mountain(W, H, mx, TIP);
   const seg = i => { const [a, b] = pos(i), [c, d] = pos(i + 1); return `M${a} ${b}C${a} ${b - STEP * .55} ${c} ${d + STEP * .55} ${c} ${d}`; };
-  const cur = campNow(), top = pos(17);
-  const end = small ? '' : `<path d="M${top[0]} ${top[1]}Q${top[0]} ${TIP + 90} ${mx} ${TIP + 10}" class="${worldDone(WORLDS[17]) ? 'walked' : ''}"/>`;
-  $('#trail').innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${WORLDS.slice(0, 17).map((w, i) => `<path id="seg${i}" d="${seg(i)}" class="${worldDone(w) ? 'walked' : ''}"/>`).join('')}${end}</svg>
+  const cur = campNow(), last = WORLDS.length - 1, top = pos(last);
+  const end = small ? '' : `<path d="M${top[0]} ${top[1]}Q${top[0]} ${TIP + 90} ${mx} ${TIP + 10}" class="${worldDone(WORLDS[last]) ? 'walked' : ''}"/>`;
+  $('#trail').innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${WORLDS.slice(0, last).map((w, i) => `<path id="seg${i}" d="${seg(i)}" class="${worldDone(w) ? 'walked' : ''}"/>`).join('')}${end}</svg>
   <ol>${WORLDS.map((w, i) => {
     const [x, y] = pos(i), open = unlocked(w), got = w.ch.filter(c => S.done[c.id]).length, left = !small && x > mx;
     const inner = `<span class="node">${worldDone(w) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-12" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>' : i + 1}</span><span class="sign"><span class="wn"><b>${esc(w.name)}</b><span>${esc(w.topic)}</span><span class="pips" role="img" aria-label="${got} of ${w.ch.length} solved">${w.ch.map(c => `<i class="${S.done[c.id] ? 'on' : ''}${c.boss ? ' boss' : ''}"></i>`).join('')}</span></span>${monster(i)}</span>`;
@@ -125,10 +126,10 @@ const SKY = { 1: 'dawn', 2: 'day', 3: 'dusk', 4: 'night' };
 function viewWorld(id) {
   const w = WORLDS[id - 1];
   if (!w) return missing();
-  if (!unlocked(w)) return `<div class="narrow"><h1>${esc(w.name)}</h1><p>Beat the boss of ${esc(WORLDS[id - 2].name)} to open this stop, or unlock everything in your <a href="#/profile">profile</a>.</p><p><a class="btn primary" href="#/map">Back to the map</a></p></div>`;
+  if (!unlocked(w)) return `<div class="narrow"><h1>${esc(w.name)}</h1><p>Beat the boss of ${esc(gateOf(w).name)} to open this stop, or unlock everything in your <a href="#/profile">profile</a>.</p><p><a class="btn primary" href="#/map">Back to the map</a></p></div>`;
   const boss = w.ch.at(-1), beaten = worldDone(w);
   return `<article class="world"><header class="banner ${SKY[w.tier]}"><div class="ridge">${ridge(1600, 260, id * 7, 6, 'rgba(20,30,80,.35)')}</div><div class="ridge r2">${ridge(1600, 170, id * 13, 8, 'rgba(10,30,50,.6)')}</div>
-    <div class="bannerbody"><p class="crumb"><a href="#/map">Map</a> / Stop ${w.id} of 18</p><h1>${esc(w.name)}</h1><p>${esc(w.topic)}</p><a class="btn glass" href="${video(w)}" target="_blank" rel="noopener">Watch this section at ${w.time}</a></div>${figureHtml(FIGURES[id - 1], 'onsky')}</header>
+    <div class="bannerbody"><p class="crumb"><a href="#/map">Map</a> / Stop ${w.id} of ${WORLDS.length}</p><h1>${esc(w.name)}</h1><p>${esc(w.topic)}</p><a class="btn glass" href="${video(w)}" target="_blank" rel="noopener">Watch this section at ${w.time}</a></div>${figureHtml(FIGURES[id - 1], 'onsky')}</header>
     <div class="cols2"><div class="lesson"><h2>The idea</h2><p>${md(w.intro[0])}</p>${vizHtml(id - 1)}${w.intro.slice(1).map(p => `<p>${md(p)}</p>`).join('')}
     <h2>Try it</h2>${w.examples.map(([cap, sql], i) => `<section class="ex"><h3>${esc(cap)}</h3>${editor('ex' + i, sql)}<button class="btn" data-act="runex" data-i="${i}">Run</button><div class="out" id="exout${i}"></div></section>`).join('')}
     <div class="note"><h3>In SQL Server and elsewhere</h3><p>${md(w.server)}</p></div>

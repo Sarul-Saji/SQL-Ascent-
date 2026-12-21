@@ -8,6 +8,12 @@ const mark = (ids, st) => Object.fromEntries(ids.split(' ').map(id => [id, [null
 
 const PEOPLE = [['Maria', 'Germany', 350], ['John', 'USA', 900], ['Georg', 'UK', 750], ['Peter', 'USA', 120], ['Aisha', 'India', 820]];
 const VIZ = [
+  { title: 'What a table is made of', rows: 5, items: [['h', ['id', 'name', 'country'], 64, 'a'], ...chips('r', [[1, 'Maria', 'Germany'], [2, 'John', 'USA'], [3, 'Georg', 'UK']], 64), ['q', ['SELECT * FROM customers'], 64, 'b']], steps: [
+    ['A table has named **columns** across the top.', { h: [18, 0, 'hit'], ...place('r', 3, 18, 1, 'gone'), q: [18, 4, 'gone'] }],
+    ['Each **row** below is one record. Here, one customer.', { h: [18, 0, ''], ...place('r', 3, 18, 1, '') }],
+    ['This row is John. Its **primary key**, 2, belongs to him alone.', { r1: [18, 2, 'hit'] }],
+    ['You ask with a query...', { r1: [18, 2, ''], q: [18, 4, 'hit'] }],
+    ['...and the database answers with rows.', { q: [18, 4, ''], ...mark('r0 r1 r2', 'gold') }]] },
   { title: 'How a query runs', rows: 5, items: chips('r', PEOPLE, 60), steps: [
     ['`FROM customers` loads every row.', place('r', 5, 20)],
     ['`WHERE score > 500` checks each row and drops the ones that fail.', mark('r0 r3', 'dim')],
@@ -60,6 +66,12 @@ const VIZ = [
     ['150 fails the first, passes the second: `Medium`.', { v1: [41, 1, 'hit'] }],
     ['60 fails both and lands in `ELSE`: `Low`.', { v2: [74, 1, 'hit'] }],
     ['Then `GROUP BY` can total each bucket.', { v3: [8, 2, 'hit'], h0: [2, 0, 'gold', ['High: 1200']], h1: [35, 0, 'gold', ['Med: 150']], h2: [68, 0, 'gold', ['Low: 60']] }]] },
+  { title: 'Many rows, one answer', rows: 5, items: [...chips('r', [['Maria', 10], ['John', 30], ['Ravi', 'NULL'], ['Emma', 20]], 40), ['a', ['COUNT(*)', '?'], 60, 'a']], steps: [
+    ['Four customers. We don\'t know Ravi\'s score.', { ...place('r', 4, 30), a: [20, 4, 'gone'] }],
+    ['`COUNT(*)` counts rows, so it says 4.', { ...mark('r0 r1 r2 r3', 'hit'), a: [20, 4, 'gold', ['COUNT(*)', 4]] }],
+    ['`COUNT(score)` skips the NULL: 3.', { r2: [30, 2, 'dim'], a: [20, 4, 'gold', ['COUNT(score)', 3]] }],
+    ['`SUM(score)` adds what is there: 60.', { a: [20, 4, 'gold', ['SUM(score)', 60]] }],
+    ['`MAX(score)` keeps the highest: 30.', { ...mark('r0 r3', 'dim'), a: [20, 4, 'gold', ['MAX(score)', 30]] }]] },
   { title: 'A running total', rows: 5, items: [...chips('r', [['Jan', 10], ['Feb', 20], ['Mar', 5], ['Apr', 15], ['May', 30]], 34), ...chips('t', [10, 30, 35, 50, 80], 20, 'a')], steps: [
     ['`SUM(sales) OVER (ORDER BY month)` keeps every row.', { ...place('r', 5, 18), ...place('t', 5, 60, 0, 'gone') }],
     ['For January, the window holds one row.', { r0: [18, 0, 'hit'], t0: [60, 0, 'gold'] }],
@@ -93,11 +105,32 @@ const VIZ = [
     ['Create a view and a table from the same query. Both show 3.', { v: [8, 2, ''], t: [58, 2, ''] }],
     ['A new order arrives.', { o: [33, 0, 'hit', ['orders', 4]] }],
     ['The view runs its query again: 4. The copied table still says 3.', { v: [8, 2, 'gold', ['VIEW', 4]], t: [58, 2, 'dim'] }]] },
+  { title: 'One procedure, many answers', rows: 5, items: [['c', ["EXEC ... 'USA'"], 56, 'a'], ['p', ['WHERE country = @Country'], 72, 'b'], ...chips('r', [['Maria', 'Germany'], ['John', 'USA'], ['Peter', 'USA']], 44)], steps: [
+    ['The procedure is stored with a gap in it: `@Country`.', { c: [22, 0, 'gone'], p: [14, 1, ''], ...place('r', 3, 28, 2, '') }],
+    ["`EXEC GetCustomers 'USA'` sends a value.", { c: [22, 0, 'hit'] }],
+    ['The value fills the gap and the query runs.', { p: [14, 1, 'hit', ["WHERE country = 'USA'"]], r0: [28, 2, 'dim'], ...mark('r1 r2', 'gold') }],
+    ['Run it again with another value. Nothing to rewrite.', { c: [22, 0, 'hit', ["EXEC ... 'Germany'"]], p: [14, 1, 'hit', ["WHERE country = 'Germany'"]], r0: [28, 2, 'gold'], ...mark('r1 r2', 'dim') }]] },
   { title: 'Scan versus search', rows: 5, items: [...chips('s', ['PEAK', 'NOVA', 'ORBT', 'KITE', 'ACME'], 28), ...chips('i', ['ACME', 'KITE', 'NOVA', 'ORBT', 'PEAK'], 28, 'a')], steps: [
     ["Find `ticker = 'ACME'`. Left: no index. Right: a sorted index.", { ...place('s', 5, 12), ...place('i', 5, 60) }],
     ['Without an index, the database checks row 1...', { s0: [12, 0, 'hit'], i2: [60, 2, 'hit'] }],
     ['...then 2 and 3. The index starts in the middle: ACME comes before NOVA, so half is skipped.', { ...mark('s0 s1 s2', 'hit'), i2: [60, 2, 'dim'], i3: [60, 3, 'dim'], i4: [60, 4, 'dim'] }],
     ['Five checks against a couple. With 10 million rows, that is the difference between seconds and milliseconds.', { ...mark('s0 s1 s2 s3', 'dim'), s4: [12, 4, 'gold'], i1: [60, 1, 'dim'], i0: [60, 0, 'gold'] }]] },
+  { title: 'Reading one partition', rows: 5, items: [...chips('h', ['2023', '2024', '2025'], 28, 'a'), ...chips('r', ['Mar 23', 'Jan 25', 'Jun 24', 'Aug 25', 'Oct 23', 'Feb 24'], 28)], steps: [
+    ['One big table, all years mixed.', { h0: [2, 0, 'gone'], h1: [36, 0, 'gone'], h2: [70, 0, 'gone'], r0: [2, 1, ''], r1: [36, 1, ''], r2: [70, 1, ''], r3: [2, 2, ''], r4: [36, 2, ''], r5: [70, 2, ''] }],
+    ['Partition it by year. Every row moves to its own piece.', { ...mark('h0 h1 h2', ''), r0: [2, 1, ''], r4: [2, 2, ''], r2: [36, 1, ''], r5: [36, 2, ''], r1: [70, 1, ''], r3: [70, 2, ''] }],
+    ["Now ask for `order_date >= '2025-01-01'`.", { h2: [70, 0, 'hit'] }],
+    ['The database skips the other two pieces completely.', { ...mark('h0 h1 r0 r4 r2 r5', 'dim'), ...mark('h2 r1 r3', 'gold') }]] },
+  { title: 'It runs, but is it right?', rows: 5, items: [...chips('r', [['Maria', 3], ['John', 2], ['Kenji', 0]], 40), ['q', ['WHERE status = ...'], 56, 'b'], ['v', ['3 rows expected'], 56, 'a']], steps: [
+    ['You want every customer and their number of orders, zeros included.', { ...place('r', 3, 30), q: [22, 3, 'gone'], v: [22, 4, 'gone'] }],
+    ['The assistant filters with `WHERE` after a `LEFT JOIN`.', { q: [22, 3, 'hit'] }],
+    ['Kenji disappears. No error, no warning.', { r2: [30, 2, 'gone'] }],
+    ['So you check: 3 customers, but only 2 rows came back.', { v: [22, 4, 'gold', ['3 expected, 2 returned']] }],
+    ['Move the condition into `ON`, and he is back with a 0.', { q: [22, 3, 'gold', ['ON ... AND status = ...']], r2: [30, 2, 'gold'], v: [22, 4, '', ['3 expected, 3 returned']] }]] },
+  { title: 'Bronze, silver, gold', rows: 5, items: [['l', ['BRONZE'], 40, 'a'], ...chips('r', [[1, "'  maria'"], [1, "'Maria '"], [2, "'JOHN'"]], 56)], steps: [
+    ['**Bronze** is the source, untouched. Maria is in there twice.', { l: [30, 0, ''], ...place('r', 3, 22, 1) }],
+    ['On the way to **silver**, keep only the latest row per id.', { l: [30, 0, 'hit', ['SILVER']], r0: [-60, 1, 'gone'], r1: [22, 1, 'hit'], r2: [22, 2, ''] }],
+    ['Then clean the text.', { r1: [22, 1, 'hit', [1, "'Maria'"]], r2: [22, 2, 'hit', [2, "'John'"]] }],
+    ['**Gold** adds friendly names and its own keys, ready for reports.', { l: [30, 0, 'gold', ['GOLD']], r1: [22, 1, 'gold', ['key 1', 'Maria']], r2: [22, 2, 'gold', ['key 2', 'John']] }]] },
   { title: 'Gaps and islands', rows: 5, items: [...chips('d', ['May 1', 'May 2', 'May 3', 'May 6', 'May 7'], 24), ...chips('n', [1, 2, 3, 4, 5], 12, 'a'), ...chips('g', ['Apr 30', 'Apr 30', 'Apr 30', 'May 2', 'May 2'], 24, 'b')], steps: [
     ['Login days for one user. How long is the longest streak?', { ...place('d', 5, 10), ...place('n', 5, 42, 0, 'gone'), ...place('g', 5, 64, 0, 'gone') }],
     ['Number the rows with `ROW_NUMBER()`.', place('n', 5, 42, 0, '')],

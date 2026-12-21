@@ -59,6 +59,7 @@ const CLIMBER = `<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M45 14v52"
 /* ---------- Bosses ----------
    name, taunt, body shape, colour, eyes, horn style, mouth */
 const BOSSES = [
+  ['The Blank Page', '"Go on. Type something."', 'block', '#d9cfae', 2, 'none', 'o'],
   ['The Vague Asker', '"Just give me all the data."', 'blob', '#5bbd8c', 1, 'none', 'flat'],
   ['The Truncator', '"WHERE clause? Never heard of it."', 'block', '#e2573b', 2, 'spike', 'teeth'],
   ['The Wherewolf', '"You forgot the brackets."', 'beast', '#8a6fb8', 2, 'ear', 'fang'],
@@ -69,13 +70,18 @@ const BOSSES = [
   ['The Timezone Titan', '"It\'s always yesterday somewhere."', 'round', '#f0b13c', 2, 'horn', 'flat'],
   ['The Null', '"I am not zero. I am nothing."', 'void', '#2b2550', 1, 'none', 'none'],
   ['The Case Hydra', '"ELSE there will be more heads."', 'triple', '#6bab4b', 1, 'spike', 'fang'],
+  ['Count Tally', '"One! Two! NULL doesn\'t count!"', 'beast', '#a2475f', 2, 'horn', 'fang'],
   ['The Window Wraith', '"You only see part of me."', 'ghost', '#7d7be0', 3, 'horn', 'fang'],
   ['The Tie Breaker', '"We are both number one."', 'block', '#d4a017', 2, 'crown', 'teeth'],
   ['Lagzilla', '"I was here one row ago."', 'beast', '#3f9d6e', 2, 'spike', 'teeth'],
   ['The Nested One', '"There\'s another me inside."', 'nest', '#c45b8f', 2, 'none', 'smile'],
   ['Recursa', '"I call upon myself."', 'spiral', '#3b8fd1', 1, 'horn', 'flat'],
   ['The Mirage', '"I store nothing."', 'ghost', '#f2c6a0', 2, 'ear', 'smile'],
+  ['The Executor', '"EXEC me, if you dare."', 'golem', '#c98a3c', 1, 'spike', 'flat'],
   ['The Full Table Golem', '"I read every. Single. Row."', 'golem', '#7b8794', 2, 'none', 'teeth'],
+  ['The Slow Loader', '"Please wait. 3% complete."', 'round', '#5f9ea8', 2, 'stalk', 'flat'],
+  ['The Confident Bot', '"Certainly! This is 100% correct."', 'nest', '#4fb0a5', 2, 'stalk', 'smile'],
+  ['The Ore Ogre', '"Raw data tastes better."', 'triple', '#b5793f', 1, 'horn', 'teeth'],
   ['The Stakeholder', '"Can I get this by end of day?"', 'suit', '#33415c', 2, 'crown', 'smile']
 ];
 function monster(i) {

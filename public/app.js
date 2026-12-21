@@ -43,7 +43,9 @@ function useFreezes() {
   toast(gap > 1 ? `${gap} streak freezes used` : 'Streak freeze used', `Your ${streak()}-day streak is safe`);
 }
 const worldDone = w => S.done[w.ch.at(-1).id];
-const unlocked = w => S.unlockAll || w.id === 1 || worldDone(WORLDS[w.id - 2]) || w.ch.some(c => S.done[c.id]);
+/* Extra stops (Base Camp and later additions) can be skipped, so they never block the trail. */
+const gateOf = w => WORLDS.slice(0, w.id - 1).findLast(x => !x.extra);
+const unlocked = w => S.unlockAll || !gateOf(w) || WORLDS.slice(gateOf(w).id - 1, w.id - 1).some(worldDone) || w.ch.some(c => S.done[c.id]);
 const due = () => ALL.filter(c => S.review[c.id] && S.review[c.id].due <= dayKey());
 const solvedCount = () => Object.keys(S.done).length;
 function dailyPick() {
@@ -58,7 +60,7 @@ function dailyPick() {
 const nextUp = () => WORLDS.filter(unlocked).flatMap(w => w.ch).find(c => !S.done[c.id]);
 
 /* id, name, text, goal, progress so far */
-const beaten = (...ids) => ids.filter(i => worldDone(WORLDS[i])).length;
+const beaten = (...keys) => keys.filter(k => worldDone(WORLDS[at(k)])).length;
 const BADGES = [
   ['first', 'First blood', 'Solve your first challenge', 1, solvedCount],
   ['ten', 'Double digits', 'Solve 10 challenges', 10, solvedCount],
@@ -67,11 +69,11 @@ const BADGES = [
   ['s3', 'Warmed up', '3-day streak', 3, streak],
   ['s7', 'Full week', '7-day streak', 7, streak],
   ['s30', 'Unstoppable', '30-day streak', 30, streak],
-  ['join', 'Matchmaker', 'Beat both join bosses', 2, () => beaten(3, 4)],
-  ['win', 'Window cleaner', 'Beat all 3 window function bosses', 3, () => beaten(10, 11, 12)],
+  ['join', 'Matchmaker', 'Beat both join bosses', 2, () => beaten(4, 5)],
+  ['win', 'Window cleaner', 'Beat all 3 window function bosses', 3, () => beaten(11, 12, 13)],
   ['pure', 'No training wheels', 'Get 3 stars on 25 challenges', 25, () => Object.values(S.done).filter(d => d.stars === 3).length],
   ['rev', 'Long memory', 'Complete 20 reviews', 20, () => S.reviews],
-  ['end', 'Summit', 'Beat the final boss', 1, () => beaten(WORLDS.length - 1)]
+  ['end', 'Summit', 'Beat the final boss', 1, () => beaten(18)]
 ];
 const badgeBar = (n, goal) => `<span class="prog"><i style="transform:scaleX(${Math.min(1, n / goal)})"></i></span>`;
 /* The unearned badge closest to done, once it has been started. */
@@ -104,13 +106,14 @@ function toast(a, b = '') {
 /* ---------- Shared pieces ---------- */
 const starsHtml = n => `<span class="stars" role="img" aria-label="${n} of 3 stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
 function table(r, max = 200) {
+  if (r?.msgs) return `<p class="muted small">${r.msgs.map(esc).join('<br>')}</p>` + table({ ...r, msgs: null }, max);
   if (!r) return '<p class="muted">Done. That statement returns no table.</p>';
   if (!r.rows.length) return `<p class="muted">0 rows. Columns: ${r.cols.map(esc).join(', ')}</p>`;
   const cell = v => v === null ? '<td class="null">NULL</td>' : `<td${typeof v === 'number' ? ' class="num"' : ''}>${esc(typeof v === 'number' ? +v.toFixed(6) : v)}</td>`;
   return `<div class="tablewrap" tabindex="0"><table><thead><tr>${r.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.slice(0, max).map(x => `<tr>${x.map(cell).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="muted small">${r.rows.length}${r.capped ? '+' : ''} row${r.rows.length === 1 ? '' : 's'}${r.rows.length > max ? `, first ${max} shown` : ''}</p>`;
 }
-const KW = /('(?:[^']|'')*'?)|(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|\b(\d+(?:\.\d+)?)\b|\b(SELECT|FROM|WHERE|GROUP|BY|HAVING|ORDER|LIMIT|TOP|DISTINCT|AS|ON|JOIN|INNER|LEFT|RIGHT|FULL|OUTER|CROSS|UNION|ALL|EXCEPT|INTERSECT|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|EXISTS|CASE|WHEN|THEN|ELSE|END|WITH|RECURSIVE|OVER|PARTITION|ROWS|RANGE|PRECEDING|FOLLOWING|CURRENT|ROW|UNBOUNDED|ASC|DESC|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|ALTER|DROP|ADD|COLUMN|TABLE|VIEW|TEMP|INDEX|TRIGGER|AFTER|BEFORE|BEGIN|EXPLAIN|QUERY|PLAN)\b/gi;
+const KW = /('(?:[^']|'')*'?)|(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|\b(\d+(?:\.\d+)?)\b|\b(SELECT|FROM|WHERE|GROUP|BY|HAVING|ORDER|LIMIT|TOP|DISTINCT|AS|ON|JOIN|INNER|LEFT|RIGHT|FULL|OUTER|CROSS|UNION|ALL|EXCEPT|INTERSECT|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|EXISTS|CASE|WHEN|THEN|ELSE|END|WITH|RECURSIVE|OVER|PARTITION|ROWS|RANGE|PRECEDING|FOLLOWING|CURRENT|ROW|UNBOUNDED|ASC|DESC|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|ALTER|DROP|ADD|COLUMN|TABLE|VIEW|TEMP|INDEX|TRIGGER|AFTER|BEFORE|BEGIN|EXPLAIN|QUERY|PLAN|PROCEDURE|PROC|EXEC|DECLARE|IF|PRINT|TRY|CATCH|ANY|PRIMARY|KEY|REPLACE(?=\s+VIEW)|GO)\b/gi;
 function hl(s) {
   let out = '', i = 0;
   for (const m of s.matchAll(KW)) {
@@ -164,7 +167,7 @@ function viewSandbox() {
 }
 
 const SITES = [
-  ['HackerRank skill tests', 'https://www.hackerrank.com/skills-verification/sql_basic', 'Free, timed SQL tests at Basic, Intermediate and Advanced level. Good for LinkedIn because you earn a certificate.', 'After stop 6 for Basic, stop 15 for Intermediate, stop 17 for Advanced'],
+  ['HackerRank skill tests', 'https://www.hackerrank.com/skills-verification/sql_basic', 'Free, timed SQL tests at Basic, Intermediate and Advanced level. Good for LinkedIn because you earn a certificate.', `After stop ${at(6) + 1} for Basic, stop ${at(15) + 1} for Intermediate, stop ${at('tips') + 1} for Advanced`],
   ['LeetCode SQL 50', 'https://leetcode.com/studyplan/top-sql-50/', 'A 50-problem study plan. Well known to recruiters.', 'After stop 4'],
   ['DataLemur', 'https://datalemur.com/questions', 'Interview-style questions for data roles.', 'After stop 12'],
   ['StrataScratch', 'https://platform.stratascratch.com/coding', 'Interview questions aimed at analysts and data scientists.', 'After stop 12'],
@@ -262,7 +265,7 @@ const ACTS = {
     sound(ok ? 'good' : 'bad');
     box.querySelector('.why').innerHTML = `<b>${ok ? 'Right.' : 'Not quite.'}</b> ${md(q[3])}`;
     const all = [...document.querySelectorAll('.quiz')];
-    if (all.every(x => x.dataset.done === 'y') && !S.quiz[w.id]) { S.quiz[w.id] = 1; award(15, 'perfect quick check'); }
+    if (all.every(x => x.dataset.done === 'y') && !S.quiz[w.key]) { S.quiz[w.key] = 1; award(15, 'perfect quick check'); }
   },
   try() {
     const c = play.c, sql = $('#ed').value;
@@ -304,7 +307,7 @@ function drawCard() {
   const x = c.getContext('2d'), font = (s, w = 600) => x.font = `${w} ${s}px Bahnschrift, "Segoe UI", sans-serif`;
   x.fillStyle = '#0b3d2e'; x.fillRect(0, 0, 1200, 627);
   // One bar per stop, rising left to right; filled when its boss is beaten.
-  WORLDS.forEach((w, i) => { x.fillStyle = worldDone(w) ? '#f6c12c' : '#17543f'; const h = 60 + i * 19; x.fillRect(640 + i * 28, 627 - h, 20, h); });
+  WORLDS.forEach((w, i) => { x.fillStyle = worldDone(w) ? '#f6c12c' : '#17543f'; const h = 60 + i * 14; x.fillRect(640 + i * 22, 627 - h, 16, h); });
   x.fillStyle = '#f4f7f2'; font(34); x.fillText(S.name || 'My SQL progress', 70, 100);
   font(150, 700); x.fillText(String(solvedCount()), 64, 300);
   font(36, 400); x.fillText(`SQL challenge${solvedCount() === 1 ? '' : 's'} solved`, 70, 355);

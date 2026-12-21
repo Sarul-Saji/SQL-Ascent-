@@ -92,6 +92,29 @@ CREATE TABLE logins (user_id INTEGER, login_date TEXT);
 const C = (title, ask, sol, hint, opts = {}) => ({ title, ask, sol, hint, ...opts });
 
 const WORLDS = [
+{ key: 'base', extra: 1, name: 'Base Camp', topic: 'What SQL is, and getting set up', time: '0:00', t: 0, tier: 1,
+  intro: [
+    "A **database** is an organized place to keep data. SQL is the language you use to ask it questions. The program that stores the data and answers you is the **DBMS** (database management system). The course uses SQL Server, and others are PostgreSQL, MySQL and SQLite.",
+    "In a **relational** database, data lives in **tables**. A **column** is one kind of information, such as a name. A **row** is one record, such as one customer. A **cell** is a single value. The **primary key** is the column that identifies each row, so it is never empty and never repeats.",
+    "SQL commands come in families. **DQL** asks questions (`SELECT`). **DML** changes rows (`INSERT`, `UPDATE`, `DELETE`). **DDL** changes structure (`CREATE`, `ALTER`, `DROP`). You'll spend most of your time on `SELECT`, which only reads and can't break anything.",
+    "In your first query, `SELECT` says which columns you want and `FROM` says which table. `*` means every column. End with a semicolon, and use `--` for notes that the database ignores."
+  ],
+  examples: [["Your first query", "-- Show me the whole table\nSELECT * FROM products;"], ["Only one column", "SELECT product FROM products;"]],
+  server: "You don't need to install anything to use this app. For the course, install SQL Server Express and SSMS during the setup chapter at 22:33, both are free. On a Mac, SQL Server runs in Docker. Baraa's setup guide and course files are at datawithbaraa.com/wiki/sql.",
+  quiz: [
+    ["What is one record in a table called?", ["A column", "A row", "A schema"], 1, "One customer, one order, one product: each is a row."],
+    ["What does a primary key do?", ["Identifies each row", "Encrypts the table", "Sorts the table by name"], 0, "Its value is unique and never empty, so it always points at exactly one row."],
+    ["Which command can't change your data?", ["UPDATE", "DROP", "SELECT"], 2, "SELECT only reads, so you can experiment freely."],
+    ["What is SQL Server?", ["A language", "A program that stores data and answers SQL", "A single table"], 1, "SQL is the language. SQL Server is one of the programs that understand it."]
+  ],
+  ch: [
+    C("Say hello", "Make the database return the text `Hello, SQL`. You don't need a table for this.", "SELECT 'Hello, SQL'", "SELECT 'your text'. Text goes in single quotes."),
+    C("Open the drawer", "Show every column and every row of the `products` table.", "SELECT * FROM products", "SELECT * FROM table_name."),
+    C("One column", "Show only the `product` column from `products`.", "SELECT product FROM products", "Put the column's name where the * was."),
+    C("Meet the team", "Show everything in the `employees` table. While you're there, find its primary key.", "SELECT * FROM employees", "Same query as before, with another table. The primary key is employee_id."),
+    C("The blank page", "From `employees`, show two columns: `name` and `department`, in that order.", "SELECT name, department FROM employees", "")
+  ]},
+
 { name: 'SELECT Station', topic: 'Querying data', time: '34:01', t: 2041, tier: 1,
   intro: [
     "A query describes the result you want, not the steps to get it. `SELECT` picks columns, `FROM` picks the table, `WHERE` keeps rows, `GROUP BY` squashes rows into groups, `HAVING` keeps groups, and `ORDER BY` sorts what's left.",
@@ -117,7 +140,8 @@ const WORLDS = [
 { name: 'Builder Yard', topic: 'DDL and DML', time: '1:32:31', t: 5551, tier: 1,
   intro: [
     "DDL changes structure: `CREATE`, `ALTER`, `DROP`. DML changes rows: `INSERT`, `UPDATE`, `DELETE`.",
-    "`UPDATE` and `DELETE` without a `WHERE` hit **every row**. Build the habit now: write the `WHERE` as a `SELECT` first, look at the rows, then turn it into the change. The tables here reset each time you run, so break things freely."
+    "`UPDATE` and `DELETE` without a `WHERE` hit **every row**. Build the habit now: write the `WHERE` as a `SELECT` first, look at the rows, then turn it into the change. The tables here reset each time you run, so break things freely.",
+    "When you create a table, give it a **primary key** and mark columns that must be filled as `NOT NULL`: `CREATE TABLE persons (id INT NOT NULL PRIMARY KEY, person_name VARCHAR(50) NOT NULL)`. Later, `ALTER TABLE ... DROP COLUMN` removes a column, and `DROP TABLE` removes the whole table with its data."
   ],
   examples: [["Create, fill, read", "CREATE TABLE pets (id INTEGER, name TEXT);\nINSERT INTO pets (id, name) VALUES (1, 'Miso'), (2, 'Rex');\nSELECT * FROM pets;"], ["Change one row safely", "UPDATE customers SET country = 'Ireland' WHERE customer_id = 9;\nSELECT * FROM customers WHERE customer_id = 9;"]],
   server: "The course uses types such as `INT` and `VARCHAR(50)`, which work here too. `TRUNCATE TABLE x` is accepted and runs as `DELETE FROM x`.",
@@ -159,7 +183,8 @@ const WORLDS = [
 { name: 'Join Junction', topic: 'Joins, the basics', time: '2:47:57', t: 10077, tier: 2,
   intro: [
     "A join lines up rows from two tables using a condition. `INNER JOIN` keeps only matches. `LEFT JOIN` keeps everything from the left table and fills the gaps with NULL. `FULL JOIN` keeps everything from both sides.",
-    "Before you run a join, ask: **can one row match several?** One customer with 6 orders turns into 6 rows. Most wrong totals in real reports come from missing this."
+    "Before you run a join, ask: **can one row match several?** One customer with 6 orders turns into 6 rows. Most wrong totals in real reports come from missing this.",
+    "`RIGHT JOIN` is a `LEFT JOIN` seen from the other side: it keeps everything from the right table. Most people swap the tables and write `LEFT JOIN` instead. When you count after a join, `COUNT(DISTINCT x)` counts different values, so a customer with six orders counts once."
   ],
   examples: [["Only matches", "SELECT c.first_name, o.order_id, o.sales\nFROM customers AS c\nJOIN orders AS o ON o.customer_id = c.customer_id\nLIMIT 10;"], ["Keep every customer", "SELECT c.first_name, COUNT(o.order_id) AS orders\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id, c.first_name;"]],
   server: "Joins work the same way in SQL Server, PostgreSQL and here.",
@@ -173,6 +198,7 @@ const WORLDS = [
     C("Nobody left behind", "Show `first_name` and `order_id` for all customers, including those without any orders.", "SELECT c.first_name, o.order_id FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id", "Start FROM customers and use LEFT JOIN."),
     C("What did they buy?", "For each order show `order_id`, the `product` name, its `category` and the `quantity`.", "SELECT o.order_id, p.product, p.category, o.quantity FROM orders o JOIN products p ON p.product_id = o.product_id", "The key shared by both tables is product_id."),
     C("Everything, everywhere", "Show `first_name` and `order_id` for all customers and all orders, even when either side has no match.", "SELECT c.first_name, o.order_id FROM customers c FULL JOIN orders o ON o.customer_id = c.customer_id", "One join type keeps both sides."),
+    C("From the other side", "Show `first_name` and `order_id` for every order, even when its customer is unknown. Start `FROM customers` and use a `RIGHT JOIN`.", "SELECT c.first_name, o.order_id FROM customers c RIGHT JOIN orders o ON o.customer_id = c.customer_id", "The table after RIGHT JOIN is the one kept in full.", { key: 'x1', must: [/\bright\s+(outer\s+)?join\b/i, "Now write it as a RIGHT JOIN."] }),
     C("Category scoreboard", "For every category in `products`, show the category, the number of orders, and the number of different customers who bought from it. Categories with no orders must show 0.", "SELECT p.category, COUNT(o.order_id), COUNT(DISTINCT o.customer_id) FROM products p LEFT JOIN orders o ON o.product_id = p.product_id GROUP BY p.category", "")
   ]},
 
@@ -220,10 +246,11 @@ const WORLDS = [
 { name: 'String Theory', topic: 'Text and number functions', time: '4:52:58', t: 17578, tier: 2,
   intro: [
     "Real text is messy: stray spaces, mixed case, dashes in phone numbers. The everyday tools are `TRIM`, `UPPER`, `LOWER`, `REPLACE`, `SUBSTR`, `LENGTH` and `INSTR`. Join text with `||`.",
-    "Functions nest, and the innermost runs first. `UPPER(TRIM(name))` trims, then capitalizes."
+    "Functions nest, and the innermost runs first. `UPPER(TRIM(name))` trims, then capitalizes.",
+    "For numbers, `ROUND(x, 2)` rounds to 2 decimals and `ABS(x)` drops the minus sign, which gives you the distance between two values."
   ],
   examples: [["Nested cleaning", "SELECT name, LENGTH(name) AS before, LENGTH(TRIM(name)) AS after\nFROM raw_customers;"], ["Cut out a piece", "SELECT product, SUBSTR(product, 1, 3) AS code, ROUND(price * 1.19, 1) AS with_tax\nFROM products;"]],
-  server: "Course names `LEN`, `LEFT`, `RIGHT`, `SUBSTRING` and `CONCAT` work here. Use `||` or `CONCAT` instead of `+` to join text.",
+  server: "The course joins text with `+` and `CONCAT`. Both work here, and so does the standard `||`. With `+`, one NULL makes the whole result NULL, while `CONCAT` treats it as empty text. `LEN`, `LEFT`, `RIGHT` and `SUBSTRING` work too.",
   quiz: [
     ["What does REPLACE('a-b-c', '-', '') return?", ["abc", "ab-c", "a b c"], 0, "It replaces every occurrence, not just the first."],
     ["How do you find names with stray outer spaces?", ["WHERE name = ' '", "WHERE name <> TRIM(name)", "WHERE LENGTH(name) > 10"], 1, "If trimming changes the value, there were spaces."],
@@ -235,20 +262,24 @@ const WORLDS = [
     C("You've got mail", "For each row in `raw_customers`, show `email` and its domain (everything after the @) in lowercase.", "SELECT email, LOWER(SUBSTR(email, INSTR(email, '@') + 1)) FROM raw_customers", "INSTR finds the position of @. Start one character later."),
     C("Digits only", "Show `id` and the `phone` with all dashes and spaces removed, for every row in `raw_customers`.", "SELECT id, REPLACE(REPLACE(phone, '-', ''), ' ', '') FROM raw_customers", "Put one REPLACE inside another."),
     C("Round it off", "Show each product `category` and its average price rounded to 1 decimal.", "SELECT category, ROUND(AVG(price), 1) FROM products GROUP BY category", "ROUND(value, decimals)."),
+    C("How far from 100?", "Show each `product`, its `price`, and how far that price is from 100, as a positive number.", "SELECT product, price, ABS(price - 100) FROM products", "ABS removes the minus sign.", { key: 'x1' }),
     C("The cleaning crew", "Clean `raw_customers`: show `id`, the name trimmed with only its first letter capitalized, and the email trimmed and lowercased.", "SELECT id, UPPER(SUBSTR(TRIM(name),1,1)) || LOWER(SUBSTR(TRIM(name),2)), LOWER(TRIM(email)) FROM raw_customers", "")
   ]},
 
 { name: 'Time Tower', topic: 'Date and time functions', time: '5:22:48', t: 19368, tier: 2,
   intro: [
     "Almost every business question has a date in it. You need three moves: pull out a part (year, month), shift a date (plus 7 days), and measure a gap (days between).",
-    "To filter a period, use a half-open range: `order_date >= '2025-03-01' AND order_date < '2025-04-01'`. It works for every month length and for timestamps too."
+    "To filter a period, use a half-open range: `order_date >= '2025-03-01' AND order_date < '2025-04-01'`. It works for every month length and for timestamps too.",
+    "SQL Server gives you readable helpers. `DATENAME(month, d)` returns the name, `DATEPART(week, d)` a number, and `DATETRUNC(month, d)` moves the date back to the first of its month, which is ideal for grouping.",
+    "To change a type, use `CAST(x AS DATE)` or SQL Server's `CONVERT(DATE, x)`. To choose how a date or number looks, use `FORMAT(d, 'MMM yyyy')`. Capital `MM` is the month and small `mm` is minutes. `FORMAT` returns text, so do it last: text sorts alphabetically, and April comes before January. `ISDATE(x)` checks whether text is a valid date."
   ],
-  examples: [["Pull out parts", "SELECT order_date, strftime('%Y-%m', order_date) AS month, strftime('%w', order_date) AS weekday\nFROM orders LIMIT 5;"], ["Shift and measure", "SELECT order_date, date(order_date, '+7 days') AS due,\n       julianday(ship_date) - julianday(order_date) AS days_to_ship\nFROM orders LIMIT 5;"]],
-  server: "Date functions differ most between databases. The course versions work here too: `YEAR()`, `MONTH()`, `DAY()`, `DATEADD(day, 7, d)`, `DATEDIFF(day, a, b)`, `EOMONTH()`, `GETDATE()`. In `strftime('%w')`, Sunday is 0 and Saturday is 6.",
+  examples: [["Pull out parts", "SELECT order_date, strftime('%Y-%m', order_date) AS month, strftime('%w', order_date) AS weekday\nFROM orders LIMIT 5;"], ["Shift and measure", "SELECT order_date, date(order_date, '+7 days') AS due,\n       julianday(ship_date) - julianday(order_date) AS days_to_ship\nFROM orders LIMIT 5;"], ["The SQL Server way","SELECT order_date,\n  DATENAME(weekday, order_date) AS day_name,\n  DATETRUNC(month, order_date) AS month_start,\n  FORMAT(order_date, 'dd MMM yyyy') AS pretty,\n  CONVERT(VARCHAR, order_date, 104) AS german_style\nFROM orders LIMIT 5;"]],
+  server: "`strftime('%Y-%m', d)` is SQLite's way. In SQL Server, write `FORMAT(d, 'yyyy-MM')`, which works here too, like every date function in the course: `YEAR`, `MONTH`, `DAY`, `DATEADD`, `DATEDIFF`, `DATEPART`, `DATENAME`, `DATETRUNC`, `EOMONTH`, `GETDATE` and `ISDATE`. In `strftime('%w')`, Sunday is 0 and Saturday is 6.",
   quiz: [
     ["Best filter for all of March 2025?", [">= '2025-03-01' AND < '2025-04-01'", "BETWEEN '2025-03-01' AND '2025-03-30'", "LIKE '%03%'"], 0, "Half-open ranges avoid month length and time-of-day mistakes."],
     ["DATEDIFF(day, '2025-01-01', '2025-01-10') returns", ["10", "-9", "9"], 2, "It counts day boundaries crossed, end minus start."],
-    ["Why group by year and month, not just month?", ["It's faster", "Otherwise January 2024 and 2025 are mixed", "SQL requires it"], 1, "A month number alone repeats every year."]
+    ["Why group by year and month, not just month?", ["It's faster", "Otherwise January 2024 and 2025 are mixed", "SQL requires it"], 1, "A month number alone repeats every year."],
+    ["Which gives 'Aug 2025'?",["FORMAT(d, 'mm yyyy')","FORMAT(d, 'MMM yyyy')","CAST(d AS DATE)"],1,"MMM is the short month name. Small mm means minutes."]
   ],
   ch: [
     C("Break it down", "For each order show `order_id`, the year and the month number of `order_date`.", "SELECT order_id, YEAR(order_date), MONTH(order_date) FROM orders", "YEAR(d) and MONTH(d) work here, and so does strftime('%m', d)."),
@@ -256,6 +287,9 @@ const WORLDS = [
     C("Delivery speed", "For orders that have a `ship_date`, show `order_id` and the number of days between order and shipping.", "SELECT order_id, DATEDIFF(day, order_date, ship_date) FROM orders WHERE ship_date IS NOT NULL", "DATEDIFF(day, start, end), or subtract two julianday values."),
     C("Payment due", "Payment is due 14 days after the order. Show `order_id`, `order_date` and the due date as `YYYY-MM-DD`.", "SELECT order_id, order_date, date(order_date, '+14 days') FROM orders", "date(d, '+14 days') or DATEADD(day, 14, d)."),
     C("Shipping trend", "For each order month (`YYYY-MM`), show the average days to ship, rounded to 1 decimal. Ignore orders that haven't shipped. Sort by month.", "SELECT strftime('%Y-%m', order_date) AS m, ROUND(AVG(julianday(ship_date) - julianday(order_date)), 1) FROM orders WHERE ship_date IS NOT NULL GROUP BY m ORDER BY m", "Average the day difference inside each month.", { order: 1 }),
+    C("Say the day", "For each order, show `order_id` and the name of the weekday it was placed on, such as `Monday`.", "SELECT order_id, DATENAME(weekday, order_date) FROM orders", "DATENAME(weekday, order_date), or FORMAT with 'dddd'.", { key: 'x1' }),
+    C("First of the month", "Show each month as the date of its first day (like `2025-03-01`) and its total sales. Sort by month.", "SELECT DATETRUNC(month, order_date) AS m, SUM(sales) FROM orders GROUP BY DATETRUNC(month, order_date) ORDER BY m", "DATETRUNC(month, order_date), in both SELECT and GROUP BY.", { key: 'x2', order: 1 }),
+    C("Dressed for the report", "For each order show one text column like `Order 7: 04 Jan 2025`, built from `order_id` and `order_date`.", "SELECT 'Order ' + CAST(order_id AS VARCHAR) + ': ' + FORMAT(order_date, 'dd MMM yyyy') FROM orders", "CAST the number to VARCHAR, FORMAT the date with 'dd MMM yyyy', and join the pieces with +.", { key: 'x3' }),
     C("Weekend warriors", "Find orders placed on a Saturday or Sunday. Show the month (`YYYY-MM`), how many weekend orders it had, and their total sales. Sort by month.", "SELECT strftime('%Y-%m', order_date) AS m, COUNT(*), SUM(sales) FROM orders WHERE strftime('%w', order_date) IN ('0','6') GROUP BY m ORDER BY m", "", { order: 1 })
   ]},
 
@@ -300,6 +334,28 @@ const WORLDS = [
     C("Pivot master", "Build a pivot: one row per month (`YYYY-MM`) with three columns for total sales of Delivered, Shipped and Cancelled orders, in that order. Use 0 when there are none. Sort by month.", "SELECT strftime('%Y-%m', order_date) AS m, SUM(CASE WHEN status='Delivered' THEN sales ELSE 0 END), SUM(CASE WHEN status='Shipped' THEN sales ELSE 0 END), SUM(CASE WHEN status='Cancelled' THEN sales ELSE 0 END) FROM orders GROUP BY m ORDER BY m", "", { order: 1 })
   ]},
 
+{ key: 'agg', extra: 1, name: 'Tally Hall', topic: 'Aggregate functions', time: '8:43:36', t: 31416, tier: 2,
+  intro: [
+    "An aggregate turns many rows into one value. There are five you'll use every day: `COUNT`, `SUM`, `AVG`, `MIN` and `MAX`. With no `GROUP BY`, the whole table becomes a single row.",
+    "`COUNT(*)` counts rows. `COUNT(column)` counts rows where that column isn't NULL. `COUNT(DISTINCT column)` counts different values. The other four skip NULLs as well.",
+    "Add `GROUP BY` to get one row per group. You can group by several columns, and then you get one row for each combination that exists."
+  ],
+  examples: [["The whole table in one row", "SELECT COUNT(*) AS orders, SUM(sales) AS total,\n  AVG(sales) AS average, MIN(sales) AS lowest, MAX(sales) AS highest\nFROM orders;"], ["One row per combination", "SELECT product_id, status, COUNT(*) AS orders\nFROM orders\nGROUP BY product_id, status;"]],
+  server: "One difference to remember: in SQL Server, `AVG` of a whole-number column gives a whole number, so `AVG(score)` drops the decimals. Write `AVG(CAST(score AS FLOAT))` there to keep them.",
+  quiz: [
+    ["10 rows, 3 of them with a NULL score. COUNT(score) returns", ["10", "3", "7"], 2, "COUNT(column) skips NULLs. COUNT(*) would return 10."],
+    ["How many rows does SELECT SUM(sales) FROM orders return?", ["One", "One per order", "One per customer"], 0, "Without GROUP BY, the whole table is a single group."],
+    ["What does COUNT(DISTINCT country) count?", ["Rows with a country", "Different countries", "Repeated countries"], 1, "Each value is counted once."]
+  ],
+  ch: [
+    C("Roll call", "How many customers are there?", "SELECT COUNT(*) FROM customers", "COUNT(*) counts rows."),
+    C("Cash register", "In one row, show the total `sales` of all orders and the average `sales` rounded to 2 decimals.", "SELECT SUM(sales), ROUND(AVG(sales), 2) FROM orders", "SUM for the first column, ROUND(AVG(...), 2) for the second."),
+    C("Highs and lows", "In one row, show the highest and then the lowest `price` in `products`.", "SELECT MAX(price), MIN(price) FROM products", "MAX and MIN."),
+    C("Different countries", "How many different countries do our customers come from? Don't count missing countries.", "SELECT COUNT(DISTINCT country) FROM customers", "COUNT(DISTINCT ...) skips NULL by itself."),
+    C("Two-way tally", "For every combination of `product_id` and `status` in `orders`, show both columns and the number of orders.", "SELECT product_id, status, COUNT(*) FROM orders GROUP BY product_id, status", "Put both columns in GROUP BY."),
+    C("Customer scorecard", "For each `customer_id` in `orders`, show the number of orders, total sales, average sales (2 decimals), biggest sale and smallest sale. Keep only customers with at least 5 orders. Sort by total sales, highest first, then by `customer_id`.", "SELECT customer_id, COUNT(*), SUM(sales) AS total, ROUND(AVG(sales), 2), MAX(sales), MIN(sales) FROM orders GROUP BY customer_id HAVING COUNT(*) >= 5 ORDER BY total DESC, customer_id", "", { order: 1 })
+  ]},
+
 { name: 'Window Heights', topic: 'Window basics and aggregates', time: '8:50:11', t: 31811, tier: 3,
   intro: [
     "`GROUP BY` squashes rows. A window function calculates across rows and **keeps every row**. That's how you show a sale next to the total it belongs to.",
@@ -324,7 +380,8 @@ const WORLDS = [
 { name: 'Rank Arena', topic: 'Window ranking', time: '10:53:09', t: 39189, tier: 3,
   intro: [
     "`ROW_NUMBER` gives 1, 2, 3, 4 with no ties. `RANK` gives 1, 2, 2, 4 and leaves a gap. `DENSE_RANK` gives 1, 2, 2, 3. `NTILE(n)` splits rows into n buckets.",
-    "Learn this pattern until you can type it half asleep: number the rows in a subquery, then keep `rn = 1` outside. It solves top N per group, latest record per customer and deduplication."
+    "Learn this pattern until you can type it half asleep: number the rows in a subquery, then keep `rn = 1` outside. It solves top N per group, latest record per customer and deduplication.",
+    "`CUME_DIST()` tells you how far down the list a row is, from just above 0 up to 1. A value of 0.2 means this row and everything before it make up 20% of the rows, so `<= 0.2` finds the top 20%."
   ],
   examples: [["Three ways to rank", "SELECT name, salary,\n  ROW_NUMBER() OVER (ORDER BY salary DESC) AS rn,\n  RANK() OVER (ORDER BY salary DESC) AS rnk,\n  DENSE_RANK() OVER (ORDER BY salary DESC) AS dense\nFROM employees;"], ["Best paid per department", "SELECT * FROM (\n  SELECT name, department, salary,\n    ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) AS rn\n  FROM employees\n) AS t WHERE rn = 1;"]],
   server: "The ranking functions are identical in SQL Server. It requires an alias on the subquery (`AS t`), so always write one.",
@@ -339,6 +396,7 @@ const WORLDS = [
     C("Personal best", "Show each customer's biggest order: `customer_id`, `order_id`, `sales`. If tied, pick the lower `order_id`.", "SELECT customer_id, order_id, sales FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY sales DESC, order_id) AS rn FROM orders) t WHERE rn = 1", "Number rows per customer in a subquery, then keep number 1."),
     C("Dedupe", "`raw_customers` has duplicates. Keep only the latest row per `id` based on `load_date`. Show `id`, `name` and `email`.", "SELECT id, name, email FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY load_date DESC) AS rn FROM raw_customers) t WHERE rn = 1", "Same pattern, ordered by load_date descending."),
     C("Four buckets", "Split products into 4 price buckets, most expensive in bucket 1. Show `product`, `price` and the bucket.", "SELECT product, price, NTILE(4) OVER (ORDER BY price DESC) FROM products", "NTILE(4)."),
+    C("The top 40%", "Show `product` and `price` of the products in the most expensive 40%, using `CUME_DIST`.", "SELECT product, price FROM (SELECT product, price, CUME_DIST() OVER (ORDER BY price DESC) AS cd FROM products) t WHERE cd <= 0.4", "Calculate CUME_DIST() OVER (ORDER BY price DESC) in a subquery, then keep values up to 0.4.", { key: 'x1', must: [/cume_dist/i, "Use CUME_DIST for this one."] }),
     C("Podium by category", "For each category, find the top 2 products by total sales. Show `category`, `product`, total sales and position (1 or 2). Break ties by lower `product_id`. Leave out products that were never ordered. Sort by category, then position.", "SELECT category, product, total, rn FROM (SELECT p.category, p.product, SUM(o.sales) AS total, ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(o.sales) DESC, p.product_id) AS rn FROM products p JOIN orders o ON o.product_id = p.product_id GROUP BY p.product_id, p.category, p.product) t WHERE rn <= 2 ORDER BY category, rn", "", { order: 1 })
   ]},
 
@@ -366,7 +424,8 @@ const WORLDS = [
 { name: 'Nested Caverns', topic: 'Subqueries', time: '12:58:04', t: 46684, tier: 3,
   intro: [
     "A subquery is a query inside a query. It can return one value (usable like a number), a list (for `IN`), or a table (in `FROM`).",
-    "A **correlated** subquery mentions the outer row and is evaluated for each one. `EXISTS` just asks whether any row matches. Avoid `NOT IN` when the list can contain NULL: it returns nothing at all. `NOT EXISTS` has no such trap."
+    "A **correlated** subquery mentions the outer row and is evaluated for each one. `EXISTS` just asks whether any row matches. Avoid `NOT IN` when the list can contain NULL: it returns nothing at all. `NOT EXISTS` has no such trap.",
+    "`ANY` and `ALL` compare one value with a whole list. `salary > ANY (...)` means more than at least one of them, so more than the lowest. `salary > ALL (...)` means more than every one, so more than the highest."
   ],
   examples: [["One value", "SELECT name, salary FROM employees\nWHERE salary > (SELECT AVG(salary) FROM employees);"], ["Correlated", "SELECT p.product,\n  (SELECT COUNT(*) FROM orders o WHERE o.product_id = p.product_id) AS orders\nFROM products p;"]],
   server: "Same in SQL Server, where a subquery in `FROM` must have an alias.",
@@ -381,6 +440,7 @@ const WORLDS = [
     C("Does it exist?", "Using `NOT EXISTS`, show the `first_name` of customers with no orders.", "SELECT first_name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)", "The inner WHERE must refer to the outer customer.", { must: [/not\s+exists/i, "Use NOT EXISTS here."] }),
     C("Average of totals", "What is the average total sales per customer? Total each `customer_id` in `orders` first, then average the totals. Round to 2 decimals.", "SELECT ROUND(AVG(total), 2) FROM (SELECT SUM(sales) AS total FROM orders GROUP BY customer_id) t", "Aggregate in a FROM subquery, then again outside."),
     C("Count on the side", "Show every customer's `first_name` and their number of orders (0 if none), using a subquery in the SELECT list.", "SELECT first_name, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.customer_id) FROM customers c", "A correlated COUNT(*) never returns NULL."),
+    C("More than any of them", "Show `name` and `salary` of employees **outside** the Data department who earn more than at least one person in Data.", "SELECT name, salary FROM employees WHERE department <> 'Data' AND salary > ANY (SELECT salary FROM employees WHERE department = 'Data')", "salary > ANY (SELECT salary ...), plus a condition that leaves out Data.", { key: 'x1' }),
     C("Beat the average", "Find customers whose total sales are above the average customer total. Show `customer_id` and total, highest first. Calculate from `orders`, and break ties by `customer_id`.", "SELECT customer_id, SUM(sales) AS total FROM orders GROUP BY customer_id HAVING SUM(sales) > (SELECT AVG(t) FROM (SELECT SUM(sales) AS t FROM orders GROUP BY customer_id) x) ORDER BY total DESC, customer_id", "", { order: 1 })
   ]},
 
@@ -390,7 +450,7 @@ const WORLDS = [
     "A **recursive** CTE refers to itself: a starting row, then `UNION ALL`, then a step that builds on the last result. Use it for hierarchies and for generating missing dates. Always include a stopping condition."
   ],
   examples: [["Chained steps", "WITH totals AS (\n  SELECT customer_id, SUM(sales) AS total FROM orders GROUP BY customer_id\n), ranked AS (\n  SELECT *, RANK() OVER (ORDER BY total DESC) AS rnk FROM totals\n)\nSELECT * FROM ranked WHERE rnk <= 3;"], ["Count to five", "WITH RECURSIVE n AS (\n  SELECT 1 AS x\n  UNION ALL\n  SELECT x + 1 FROM n WHERE x < 5\n)\nSELECT x FROM n;"]],
-  server: "SQL Server writes plain `WITH`, without the word `RECURSIVE`. Both work here. PostgreSQL requires `RECURSIVE`.",
+  server: "SQL Server writes plain `WITH`, without the word `RECURSIVE`. Both work here. PostgreSQL requires `RECURSIVE`. SQL Server stops after 100 rounds unless you add `OPTION (MAXRECURSION n)`.",
   quiz: [
     ["What stops a recursive CTE?", ["It stops at 100 rows everywhere", "The step returns no new rows", "ORDER BY"], 1, "That's why the step needs a WHERE."],
     ["Second CTE in the same query starts with", ["A comma, not WITH", "Another WITH", "UNION"], 0, "WITH appears once, and commas separate the CTEs."],
@@ -407,21 +467,45 @@ const WORLDS = [
 { name: 'View Point', topic: 'Views, CTAS, temp tables, triggers', time: '15:35:02', t: 56102, tier: 3,
   intro: [
     "A **view** stores a query, so it always shows current data. `CREATE TABLE AS` stores the **result**, which is fast to read but goes stale. A **temp table** is the same but disappears when your session ends.",
-    "A **trigger** runs automatically when rows change. It's useful for audit logs, and easy to overuse because the logic is hidden."
+    "A **trigger** runs automatically when rows change. It's useful for audit logs, and easy to overuse because the logic is hidden.",
+    "**Which one when?** A subquery or CTE lives for one query, and a CTE is easier to read and reuse within it. A temp table lives for your session, good for several steps on the same data. A view is permanent, always fresh and shareable. A CTAS table is permanent and fast, but you must rebuild it to refresh it."
   ],
   examples: [["Save a query as a view", "CREATE VIEW v_big_orders AS\nSELECT order_id, sales FROM orders WHERE sales > 400;\n\nSELECT * FROM v_big_orders;"], ["Save the result as a table", "CREATE TABLE category_prices AS\nSELECT category, AVG(price) AS avg_price FROM products GROUP BY category;\n\nSELECT * FROM category_prices;"]],
-  server: "SQL Server writes `SELECT ... INTO new_table FROM ...` instead of `CREATE TABLE AS`, and names temp tables `#name`. The course also covers stored procedures. SQLite doesn't have them, so practice those in SQL Server.",
+  server: "SQL Server writes `SELECT ... INTO new_table FROM ...` instead of `CREATE TABLE AS`, and names temp tables `#name`. Both work here. So does its trigger style: `CREATE TRIGGER t ON employees AFTER INSERT AS BEGIN ... FROM INSERTED; END`. Stored procedures come next, at the Procedure Plant.",
   quiz: [
     ["The base table changes. What does a view show?", ["Old data", "The new data", "An error"], 1, "A view re-runs its query every time."],
     ["When is CTAS better than a view?", ["When data must always be live", "Never", "When a slow query is read many times"], 2, "You trade freshness for speed."],
-    ["A temp table is removed", ["When the session ends", "After one query", "Never"], 0, "It outlives one query, unlike a CTE."]
+    ["A temp table is removed", ["When the session ends", "After one query", "Never"], 0, "It outlives one query, unlike a CTE."],
+    ["Five reports need the same logic, always up to date. Use",["A CTE in each report","A temp table","A view"],2,"It's permanent, shared and always current. A CTE would have to be copied five times."]
   ],
   ch: [
     C("Room with a view", "Create a view `v_monthly_sales` with columns `month` (`YYYY-MM`) and `total_sales`, from `orders`.", "CREATE VIEW v_monthly_sales AS SELECT strftime('%Y-%m', order_date) AS month, SUM(sales) AS total_sales FROM orders GROUP BY month", "CREATE VIEW name AS SELECT ...", { check: "SELECT month, total_sales FROM v_monthly_sales", must: [/create\s+view/i, "Create a view."] }),
     C("Freeze frame", "Create a table `delivered_orders` holding all columns of the orders with status Delivered.", "CREATE TABLE delivered_orders AS SELECT * FROM orders WHERE status = 'Delivered'", "CREATE TABLE name AS SELECT ...", { check: "SELECT * FROM delivered_orders" }),
-    C("Scratch space", "Create a temp table `tmp_clean` from `raw_customers` with `id` and the trimmed `name`. Then delete the rows with id 1 from it.", "CREATE TEMP TABLE tmp_clean AS SELECT id, TRIM(name) AS name FROM raw_customers; DELETE FROM tmp_clean WHERE id = 1", "Two statements, separated by a semicolon.", { check: "SELECT id, name FROM tmp_clean", must: [/create\s+temp/i, "Make it a TEMP table."] }),
+    C("Scratch space", "Create a temp table `tmp_clean` from `raw_customers` with `id` and the trimmed `name`. Then delete the rows with id 1 from it.", "CREATE TEMP TABLE tmp_clean AS SELECT id, TRIM(name) AS name FROM raw_customers; DELETE FROM tmp_clean WHERE id = 1", "Two statements, separated by a semicolon.", { check: "SELECT id, name FROM tmp_clean", must: [/create\s+temp|#\w/i, "Make it a TEMP table."] }),
     C("Silent watcher", "Create a table `employee_log` with columns `employee_id` and `note`. Then create a trigger that, after each insert into `employees`, adds a log row with the new `employee_id` and the note `hired`. We'll hire two people to test it.", "CREATE TABLE employee_log (employee_id INTEGER, note TEXT); CREATE TRIGGER trg AFTER INSERT ON employees BEGIN INSERT INTO employee_log VALUES (NEW.employee_id, 'hired'); END", "CREATE TRIGGER name AFTER INSERT ON employees BEGIN ... END; and NEW.employee_id is the new row's id.", { post: "INSERT INTO employees VALUES (11,'Zoe','Data',5000,7,'2025-06-01'),(12,'Max','Sales',4100,2,'2025-06-02')", check: "SELECT employee_id, note FROM employee_log" }),
     C("The gold layer", "Create a view `v_sales_details` with one row per order: `order_id`, `order_date`, `customer` (first name, or `Unknown` if missing), `category`, `sales`, and `is_late` (1 if shipping took more than 5 days, otherwise 0, including unshipped orders).", "CREATE VIEW v_sales_details AS SELECT o.order_id, o.order_date, COALESCE(c.first_name, 'Unknown') AS customer, p.category, o.sales, CASE WHEN julianday(o.ship_date) - julianday(o.order_date) > 5 THEN 1 ELSE 0 END AS is_late FROM orders o LEFT JOIN customers c ON c.customer_id = o.customer_id LEFT JOIN products p ON p.product_id = o.product_id", "", { check: "SELECT order_id, order_date, customer, category, sales, is_late FROM v_sales_details", must: [/create\s+view/i, "Create a view."] })
+  ]},
+
+{ key: 'proc', extra: 1, name: 'Procedure Plant', topic: 'Stored procedures', time: '17:27:04', t: 62824, tier: 3,
+  intro: [
+    "A **stored procedure** is a named script kept inside the database. You write it once with `CREATE PROCEDURE` and run it with `EXEC`. It can hold many statements, while a view holds only one `SELECT`.",
+    "**Parameters** make it reusable: `@Country` stands for a value you pass in when you run it. Give a parameter a default, as in `@Country VARCHAR(50) = 'USA'`, and the caller may leave it out.",
+    "Inside, `DECLARE` creates a **variable**, and `SET` or `SELECT @x = ...` fills it. `IF ... ELSE` chooses what to run. `BEGIN TRY ... END TRY BEGIN CATCH ... END CATCH` handles errors, so one failure doesn't stop everything."
+  ],
+  examples: [["Create it, then run it", "CREATE PROCEDURE GetCustomers @Country VARCHAR(50) = 'USA' AS\nBEGIN\n  SELECT first_name, score\n  FROM customers\n  WHERE country = @Country;\nEND;\n\nEXEC GetCustomers @Country = 'Germany';"], ["A variable and an IF", "DECLARE @missing INT;\nSELECT @missing = COUNT(*) FROM customers WHERE score IS NULL;\n\nIF @missing > 0\n  PRINT('Missing scores: ' + CAST(@missing AS VARCHAR));\nELSE\n  PRINT('Nothing missing');"], ["Catch an error", "BEGIN TRY\n  SELECT 1/0;\nEND TRY\nBEGIN CATCH\n  PRINT('Something failed: ' + ERROR_MESSAGE());\nEND CATCH;"]],
+  server: "This is SQL Server syntax, and the app runs a simplified version of it. Put a semicolon after every statement. If a script returns several tables, only the last one is shown here. In SSMS, put `GO` on its own line after the procedure, before `EXEC`.",
+  quiz: [
+    ["How do you run a stored procedure?", ["SELECT * FROM MyProc", "EXEC MyProc", "OPEN MyProc"], 1, "EXEC is short for EXECUTE."],
+    ["What does the default in @Country VARCHAR(50) = 'USA' do?", ["It's used when no value is passed in", "It blocks other countries", "It changes the table"], 0, "Pass a value and the default is ignored."],
+    ["When is a view a better choice than a procedure?", ["When you need IF and variables", "When you change several tables", "When you want to use the result in FROM and JOIN"], 2, "You can query a view like a table. A procedure can only be executed."]
+  ],
+  ch: [
+    C("Bottle a query", "Create a procedure `GetGermans` that returns `first_name` and `score` of customers from Germany. We'll run it to check.", "CREATE PROCEDURE GetGermans AS BEGIN SELECT first_name, score FROM customers WHERE country = 'Germany'; END", "CREATE PROCEDURE name AS BEGIN ... END", { check: "EXEC GetGermans" }),
+    C("Any country", "Create a procedure `GetByCountry` with one parameter `@Country`. It returns `customer_id` and `first_name` of customers from that country.", "CREATE PROCEDURE GetByCountry @Country VARCHAR(50) AS BEGIN SELECT customer_id, first_name FROM customers WHERE country = @Country; END", "The parameter goes after the name: CREATE PROCEDURE GetByCountry @Country VARCHAR(50) AS ...", { check: ["EXEC GetByCountry @Country = 'India'", "EXEC GetByCountry @Country = 'USA'"] }),
+    C("Sensible default", "Create a procedure `GetBigOrders` with a parameter `@MinSales` that defaults to 400. It returns `order_id` and `sales` of orders with sales of at least `@MinSales`.", "CREATE PROCEDURE GetBigOrders @MinSales INT = 400 AS BEGIN SELECT order_id, sales FROM orders WHERE sales >= @MinSales; END", "@MinSales INT = 400", { check: ["EXEC GetBigOrders", "EXEC GetBigOrders @MinSales = 200"] }),
+    C("Remember this number", "Declare a variable, store the average `price` of all products in it, then show `product` and `price` of the products above it.", "DECLARE @avg FLOAT; SELECT @avg = AVG(price) FROM products; SELECT product, price FROM products WHERE price > @avg", "DECLARE @avg FLOAT; then SELECT @avg = AVG(price) FROM products; then use @avg in a WHERE.", { must: [/\bdeclare\b/i, "Now do it with a variable (DECLARE @...)."] }),
+    C("Only if needed", "Create a procedure `FixScores`. If any customer has a missing `score`, set those scores to 0. Otherwise, print `Nothing to fix`.", "CREATE PROCEDURE FixScores AS BEGIN IF EXISTS (SELECT 1 FROM customers WHERE score IS NULL) BEGIN UPDATE customers SET score = 0 WHERE score IS NULL; END ELSE BEGIN PRINT('Nothing to fix'); END; END", "IF EXISTS (SELECT 1 FROM ... WHERE score IS NULL) BEGIN ... END ELSE BEGIN ... END", { check: ["EXEC FixScores; SELECT * FROM customers"], must: [/\bif\b/i, "Use IF to check first."] }),
+    C("Report on demand", "Create a procedure `CustomerReport` with a parameter `@Id`. If no customer has that `customer_id`, return one column with the text `Unknown customer`. Otherwise return one row: `first_name`, number of orders, and total sales (0 if they have none).", "CREATE PROCEDURE CustomerReport @Id INT AS BEGIN IF NOT EXISTS (SELECT 1 FROM customers WHERE customer_id = @Id) SELECT 'Unknown customer'; ELSE SELECT c.first_name, COUNT(o.order_id), COALESCE(SUM(o.sales), 0) FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.customer_id = @Id GROUP BY c.customer_id, c.first_name; END", "", { check: ["EXEC CustomerReport @Id = 1", "EXEC CustomerReport @Id = 11", "EXEC CustomerReport @Id = 5", "EXEC CustomerReport @Id = 500"] })
   ]},
 
 { name: 'Speed Circuit', topic: 'Indexes and execution plans', time: '18:23:42', t: 66222, tier: 4,
@@ -430,7 +514,7 @@ const WORLDS = [
     "In a multi-column index, order matters: equality columns first, then range or sort columns. Wrapping the column in a function, as in `YEAR(order_date) = 2025`, usually stops the index from helping. Indexes also slow down writes, so add them for queries you really run."
   ],
   examples: [["Before: full scan", "EXPLAIN QUERY PLAN\nSELECT * FROM prices WHERE ticker = 'NOVA';"], ["After: index search", "CREATE INDEX idx_t ON prices (ticker);\nEXPLAIN QUERY PLAN\nSELECT * FROM prices WHERE ticker = 'NOVA';"]],
-  server: "The ideas carry over, but the tools differ. SQL Server shows graphical plans and also has clustered and columnstore indexes, which SQLite doesn't. PostgreSQL uses `EXPLAIN ANALYZE`. The course also covers partitions at 21:11:03.",
+  server: "The ideas carry over, but the tools differ. SQL Server shows graphical plans and also has clustered and columnstore indexes, which SQLite doesn't. Here, `CREATE NONCLUSTERED INDEX` simply creates a normal index. PostgreSQL uses `EXPLAIN ANALYZE`. Partitions come next, at the Tune-Up Garage.",
   quiz: [
     ["Index on (ticker, trade_date). Which filter can't search it efficiently?", ["ticker = 'NOVA'", "ticker = 'NOVA' AND trade_date > '2025-02-01'", "trade_date = '2025-02-03'"], 2, "It skips the first column, like looking up a phone book by first name."],
     ["What does a covering index mean?", ["It contains every column the query needs", "It covers all rows", "It's encrypted"], 0, "The table itself never has to be read."],
@@ -444,13 +528,80 @@ const WORLDS = [
     C("Perfect index", "Create **one** index so `SELECT order_date, sales FROM orders WHERE customer_id = 3 ORDER BY order_date` does no scan, no sorting step, and never reads the table itself.", "CREATE INDEX i1 ON orders (customer_id, order_date, sales)", "", { plan: { sql: "SELECT order_date, sales FROM orders WHERE customer_id = 3 ORDER BY order_date", yes: /SEARCH.*COVERING INDEX/, no: /TEMP B-TREE/ } })
   ]},
 
+{ key: 'tips', extra: 1, name: 'Tune-Up Garage', topic: 'Partitions and performance tips', time: '21:11:03', t: 76263, tier: 4,
+  intro: [
+    "**Partitioning** splits one big table into smaller pieces, usually by date, while you keep querying it as one table. A query for 2025 then reads only the 2025 piece. In SQL Server you build it in four steps: a partition **function** (where to cut), **filegroups** and files (where the pieces live), a partition **scheme** (which piece goes where), and the table itself.",
+    "**Read less.** Select only the columns you need. Drop `DISTINCT` and `ORDER BY` when nobody needs them. Limit rows while exploring. Keep functions off the columns in `WHERE`, and avoid a leading `%` in `LIKE`, because both stop an index from helping.",
+    "**Join less.** Index the columns you join on. On big tables, filter and aggregate **before** joining. Use `UNION ALL` when duplicates are fine.",
+    "**Store well.** Pick the right data type and the shortest sensible length, use `NOT NULL` where you can, give every table a primary key, and remove indexes nobody uses. Then check the execution plan: a tip that doesn't change the plan didn't help."
+  ],
+  examples: [["Aggregate first, then join", "SELECT c.first_name, t.total\nFROM customers AS c\nJOIN (\n  SELECT customer_id, SUM(sales) AS total\n  FROM orders\n  GROUP BY customer_id\n) AS t ON t.customer_id = c.customer_id;"], ["A leading % forces a scan", "CREATE INDEX idx_mail ON raw_customers (email COLLATE NOCASE);\nEXPLAIN QUERY PLAN\nSELECT email FROM raw_customers WHERE email LIKE 'maria%';"]],
+  server: "SQLite has no partitions, so practice `CREATE PARTITION FUNCTION` and `CREATE PARTITION SCHEME` in SQL Server. With `RANGE RIGHT`, a boundary date belongs to the partition on its right. With `RANGE LEFT`, it belongs to the one on its left. The course's 30 tips start at 21:43:39.",
+  quiz: [
+    ["What does a partition function define?", ["Where the data is cut", "Which users may read", "Which disk is fastest"], 0, "It holds the boundary values. The scheme then maps each partition to a filegroup."],
+    ["Which filter can use an index on email?", ["LIKE '%@mail.com'", "LIKE 'maria%'", "UPPER(email) = 'X'"], 1, "The start of the value is known, so the database can jump to it."],
+    ["Boundary 2025-01-01 with RANGE RIGHT. Where does that exact date go?", ["The partition before it", "Both", "The partition after it"], 2, "RIGHT means the boundary value belongs to the right side."],
+    ["You applied a tip. How do you know it helped?", ["Compare the execution plans", "The query is shorter", "It's in the list of 30"], 0, "On a small table, many tips change nothing."]
+  ],
+  ch: [
+    C("Travel light", "Show the 10 most recent orders, with only `order_id`, `order_date` and `sales`. Newest first, ties by higher `order_id`.", "SELECT order_id, order_date, sales FROM orders ORDER BY order_date DESC, order_id DESC LIMIT 10", "Name the three columns, sort, then keep 10 rows.", { order: 1, mustNot: [/select\s+(top\s*\(?\d+\)?\s+)?\*/i, "Name the columns instead of using *."] }),
+    C("Total, then join", "Show each customer's `first_name` and total `sales`, only for customers with orders. Total the orders **before** joining, in a subquery or CTE.", "SELECT c.first_name, t.total FROM customers c JOIN (SELECT customer_id, SUM(sales) AS total FROM orders GROUP BY customer_id) t ON t.customer_id = c.customer_id", "Write the GROUP BY query first, then join customers to it.", { must: [/\(\s*select\b/i, "Now total the orders in a subquery or CTE before the join."] }),
+    C("Index the join", "Create an index so this query searches `orders` instead of scanning it: `SELECT c.first_name, o.sales FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.customer_id = 3`.", "CREATE INDEX i1 ON orders (customer_id)", "Index the column that orders is joined on.", { plan: { sql: "SELECT c.first_name, o.sales FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.customer_id = 3", yes: /SEARCH o USING (COVERING )?INDEX/ } }),
+    C("Cut it into quarters", "Plan a partition function by hand. The boundaries are `2025-04-01`, `2025-07-01` and `2025-10-01` with RANGE RIGHT, so there are partitions 1 to 4. Show each partition number and how many orders it would hold, in order.", "SELECT CASE WHEN order_date < '2025-04-01' THEN 1 WHEN order_date < '2025-07-01' THEN 2 WHEN order_date < '2025-10-01' THEN 3 ELSE 4 END AS part, COUNT(*) FROM orders GROUP BY part ORDER BY part", "A CASE gives the number. Test order_date < the first boundary, then the second, and so on.", { order: 1 }),
+    C("The slow report", "This report is slow: `SELECT c.first_name, SUM(o.sales) FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE strftime('%m', o.order_date) IN ('01','02','03') GROUP BY c.customer_id, c.first_name`. All the orders are from 2025, and there's an index `idx_date` on `orders(order_date)`. Return the same result with a query that uses that index.", "SELECT c.first_name, t.total FROM (SELECT customer_id, SUM(sales) AS total FROM orders WHERE order_date >= '2025-01-01' AND order_date < '2025-04-01' GROUP BY customer_id) t JOIN customers c ON c.customer_id = t.customer_id", "", { setup: "CREATE INDEX idx_date ON orders (order_date)", plan: { yes: /SEARCH \w+ USING INDEX idx_date/ } })
+  ]},
+
+{ key: 'ai', extra: 1, name: 'Copilot Cove', topic: 'AI and SQL', time: '22:24:25', t: 80665, tier: 4,
+  intro: [
+    "AI assistants such as ChatGPT and GitHub Copilot write SQL quickly. The syntax is usually fine. The **logic** is where they slip, because they can't see your data: which columns hold NULLs, or which join repeats rows.",
+    "A good prompt gives four things: the **database** (SQL Server), the **tables and columns**, the **result** you want, and the **rules** (what to do with NULLs, ties and cancelled orders). Then ask it to explain its choices.",
+    "Use it to explain a long query, find a bug, tidy formatting, suggest an index, make test data or quiz you before an interview. Never paste private data or passwords, and never run a query you can't explain.",
+    "In these challenges, an assistant has already answered. Every query runs without an error, and every one is wrong."
+  ],
+  examples: [["Looks right, loses rows", "-- Asked for: every customer and their number of shipped orders\nSELECT c.first_name, COUNT(o.order_id) AS shipped\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.customer_id\nWHERE o.status = 'Shipped'\nGROUP BY c.customer_id, c.first_name;"], ["Check it: how many should there be?", "SELECT COUNT(*) AS customers FROM customers;"]],
+  server: "Always name your database in the prompt. Otherwise you may get `LIMIT` when SQL Server needs `TOP`, or date functions from another system. The course has 16 ready-made prompts in this chapter.",
+  quiz: [
+    ["The AI's query runs without an error. What do you know?", ["The answer is right", "The query is fast", "Only that the syntax is valid"], 2, "Wrong logic doesn't raise errors. Check row counts and a few values by hand."],
+    ["What improves a prompt most?", ["Your tables, columns and rules", "Asking politely twice", "Writing it in capitals"], 0, "Without them, the assistant has to guess your column names and your edge cases."],
+    ["What should you leave out of a prompt?", ["Column names", "Real customer data and passwords", "The database you use"], 1, "Describe the structure and use invented sample rows."]
+  ],
+  ch: [
+    C("The missing people", "Asked for: `first_name` and `country` of everyone who isn't from Germany, **including** people with no country. The assistant wrote: `SELECT first_name, country FROM customers WHERE country <> 'Germany'`. Fix it.", "SELECT first_name, country FROM customers WHERE country <> 'Germany' OR country IS NULL", "A NULL country fails every comparison. Add a second condition."),
+    C("The shrinking list", "Asked for: **every** customer's `first_name` and number of delivered orders, 0 if none. The assistant wrote: `SELECT c.first_name, COUNT(o.order_id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE o.status = 'Delivered' GROUP BY c.customer_id, c.first_name`. Fix it.", "SELECT c.first_name, COUNT(o.order_id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'Delivered' GROUP BY c.customer_id, c.first_name", "The WHERE throws away customers with no match. Move that condition into ON."),
+    C("The inflated total", "Asked for: total `sales` of orders from customers whose id appears in `raw_customers`. The assistant wrote: `SELECT SUM(o.sales) FROM orders o JOIN raw_customers r ON r.id = o.customer_id`. Some ids appear several times there. Fix it.", "SELECT SUM(sales) FROM orders WHERE customer_id IN (SELECT id FROM raw_customers)", "Each repeated id repeats the orders. IN only asks whether the id is there."),
+    C("The rounded-down rate", "Asked for: the percentage of all orders that were cancelled, rounded to 1 decimal. The assistant wrote: `SELECT SUM(CASE WHEN status = 'Cancelled' THEN 1 ELSE 0 END) / COUNT(*) * 100 FROM orders`, which returns 0. Fix it.", "SELECT ROUND(100.0 * SUM(CASE WHEN status = 'Cancelled' THEN 1 ELSE 0 END) / COUNT(*), 1) FROM orders", "A whole number divided by a bigger whole number is 0. Multiply by 100.0 first."),
+    C("The confident answer", "Asked for: the best-selling product in each category by **total** sales, ignoring cancelled orders. Show `category`, `product` and the total, with ties going to the lower `product_id`. The assistant wrote: `SELECT p.category, p.product, MAX(o.sales) FROM orders o JOIN products p ON p.product_id = o.product_id GROUP BY p.category`. It has more than one mistake. Write the correct query.", "SELECT category, product, total FROM (SELECT p.category, p.product, SUM(o.sales) AS total, ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(o.sales) DESC, p.product_id) AS rn FROM products p JOIN orders o ON o.product_id = p.product_id WHERE o.status <> 'Cancelled' GROUP BY p.product_id, p.category, p.product) t WHERE rn = 1", "")
+  ]},
+
+{ key: 'dwh', extra: 1, name: 'Medallion Mine', topic: 'The data warehouse project', time: '23:21:04', t: 84064, tier: 4,
+  intro: [
+    "A **data warehouse** collects data from many systems in one place that is built for analysis. Loading it is called **ETL**: extract, transform, load. The course's first project builds one in three layers.",
+    "**Bronze** is an exact copy of the source, so you can always trace a number back. **Silver** is cleaned: duplicates removed, text trimmed, codes made readable. **Gold** is shaped for reports.",
+    "Gold uses a **star schema**. A **fact** table holds events and numbers, such as sales. **Dimension** tables describe them, such as customers and products. Each dimension gets its own **surrogate key**, a simple number you create with `ROW_NUMBER()`, so you don't depend on ids from the source systems."
+  ],
+  examples: [["Find what needs cleaning", "SELECT id, name, email, load_date,\n  CASE WHEN name <> TRIM(name) THEN 'spaces' ELSE 'ok' END AS name_check\nFROM raw_customers;"], ["A dimension with its own key", "CREATE VIEW dim_employees AS\nSELECT ROW_NUMBER() OVER (ORDER BY employee_id) AS employee_key,\n  employee_id, name, department\nFROM employees;\n\nSELECT * FROM dim_employees;"]],
+  server: "This is a small version of the project. Build the full one in SQL Server with Baraa's files, where bronze and silver are loaded by stored procedures and gold is made of views. Put it on GitHub with a diagram and a short README. It's a strong thing to show on LinkedIn.",
+  quiz: [
+    ["In which layer do you remove duplicates?", ["Bronze", "Silver", "Gold"], 1, "Bronze stays an untouched copy. By gold, the data should already be clean."],
+    ["Which of these is a fact?", ["A product's category", "A customer's country", "An order's sales amount"], 2, "Facts are events you can add up. Dimensions describe them."],
+    ["Why create a surrogate key?", ["Your model doesn't depend on source ids", "It hides the data", "SQL Server requires it"], 0, "Two source systems may use the same id for different things."]
+  ],
+  ch: [
+    C("Bronze: copy it", "Create a table `bronze_customers` that is an exact copy of `raw_customers`.", "CREATE TABLE bronze_customers AS SELECT * FROM raw_customers", "SELECT * INTO bronze_customers FROM ... works, and so does CREATE TABLE ... AS SELECT.", { check: "SELECT * FROM bronze_customers" }),
+    C("Inspect it", "Which `id` values appear more than once in `raw_customers`? Show the `id` and how many times it appears.", "SELECT id, COUNT(*) FROM raw_customers GROUP BY id HAVING COUNT(*) > 1", "GROUP BY the id, then filter the groups."),
+    C("Silver: clean it", "Create a table `silver_customers` from `raw_customers` with `id`, `name`, `email` and `phone`. Keep only the latest row per `id` by `load_date`. Trim the name and capitalize only its first letter, make the email lowercase, and remove dashes and spaces from the phone.", "CREATE TABLE silver_customers AS SELECT id, UPPER(SUBSTR(TRIM(name), 1, 1)) || LOWER(SUBSTR(TRIM(name), 2)) AS name, LOWER(email) AS email, REPLACE(REPLACE(phone, '-', ''), ' ', '') AS phone FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY load_date DESC) AS rn FROM raw_customers) t WHERE rn = 1", "Number the rows per id in a subquery, keep number 1, and clean the columns outside.", { check: "SELECT id, name, email, phone FROM silver_customers" }),
+    C("Gold: a dimension", "Create a view `dim_customers` with `customer_key` (1, 2, 3... in order of `customer_id`), `customer_id`, `first_name`, and `country` with `n/a` where it's missing.", "CREATE VIEW dim_customers AS SELECT ROW_NUMBER() OVER (ORDER BY customer_id) AS customer_key, customer_id, first_name, COALESCE(country, 'n/a') AS country FROM customers", "ROW_NUMBER() OVER (ORDER BY customer_id) AS customer_key.", { check: "SELECT customer_key, customer_id, first_name, country FROM dim_customers", must: [/\bview\b/i, "Make it a view."] }),
+    C("Gold: the star", "Create two views. `dim_products` has `product_key` (1, 2, 3... ordered by `category`, then `product`), `product_id`, `product` and `category`. `fact_sales` has one row per order that wasn't cancelled: `order_id`, `product_key`, `order_date`, `quantity` and `sales`.", "CREATE VIEW dim_products AS SELECT ROW_NUMBER() OVER (ORDER BY category, product) AS product_key, product_id, product, category FROM products; CREATE VIEW fact_sales AS SELECT o.order_id, d.product_key, o.order_date, o.quantity, o.sales FROM orders o LEFT JOIN dim_products d ON d.product_id = o.product_id WHERE o.status <> 'Cancelled'", "", { check: ["SELECT product_key, product_id, product, category FROM dim_products", "SELECT order_id, product_key, order_date, quantity, sales FROM fact_sales"], must: [/\bview\b/i, "Make them views."] })
+  ]},
+
 { name: 'The Gauntlet', topic: 'Real analytics projects', time: '27:41:51', t: 99711, tier: 4,
   intro: [
     "No new syntax. These are the patterns that analysts and interviewers use: KPI reports, segmentation, streaks, drawdowns and cohorts. Break each one into CTEs and check every step before adding the next.",
-    "**Gaps and islands** in one idea: for consecutive dates, date minus row number stays constant. Group by that value and each group is one streak."
+    "**Gaps and islands** in one idea: for consecutive dates, date minus row number stays constant. Group by that value and each group is one streak.",
+    "The course's analysis projects follow the same path. First **explore**: dimensions, date range, key measures, rankings. Then **analyze**: change over time, running totals, performance against the average or last year, part to whole, segments. Finish with a **report** that puts one customer or product on each row."
   ],
   examples: [["The islands trick, step by step", "SELECT user_id, login_date,\n  ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) AS rn,\n  date(login_date, '-' || ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) || ' days') AS island\nFROM logins WHERE user_id = 1;"], ["Peak so far", "SELECT trade_date, close,\n  MAX(close) OVER (ORDER BY trade_date) AS peak\nFROM prices WHERE ticker = 'ORBT';"]],
-  server: "The course's three projects start at 23:21:04. Build them in SQL Server and put them on GitHub: they make better LinkedIn posts than any badge.",
+  server: "The exploration project starts at 27:41:51 and the advanced analytics project at 28:30:38. Build them in SQL Server and put them on GitHub: they make better LinkedIn posts than any badge.",
   quiz: [
     ["First step with an unfamiliar dataset?", ["Write the final query", "Check grain, date range and row counts", "Add indexes"], 1, "You can't trust a total until you know what one row means."],
     ["Drawdown is measured from", ["The highest value so far", "The first value", "The average"], 0, "It's the drop from the running peak."],
@@ -463,16 +614,24 @@ const WORLDS = [
     C("Part to whole", "Show each category that has orders, its total sales, and its percentage of all sales rounded to 1 decimal. Biggest first.", "SELECT p.category, SUM(o.sales) AS total, ROUND(100.0 * SUM(o.sales) / SUM(SUM(o.sales)) OVER (), 1) FROM orders o JOIN products p ON p.product_id = o.product_id GROUP BY p.category ORDER BY total DESC", "A window can sum over grouped totals: SUM(SUM(x)) OVER ().", { order: 1 }),
     C("Longest streak", "For each `user_id` in `logins`, find the longest run of consecutive login days. Show `user_id` and the length.", "WITH g AS (SELECT user_id, julianday(login_date) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) AS grp FROM logins), s AS (SELECT user_id, COUNT(*) AS len FROM g GROUP BY user_id, grp) SELECT user_id, MAX(len) FROM s GROUP BY user_id", "Date minus row number is constant within a streak."),
     C("Max drawdown", "For each ticker, find the maximum drawdown: the worst percentage drop from the highest close so far. Show `ticker` and the drop as a negative percentage rounded to 2 decimals.", "WITH p AS (SELECT ticker, close, MAX(close) OVER (PARTITION BY ticker ORDER BY trade_date) AS peak FROM prices) SELECT ticker, ROUND(MIN(100.0 * (close - peak) / peak), 2) FROM p GROUP BY ticker", "Running MAX first, then the lowest percentage below it."),
+    C("The customer report", "Build the project's final report: one row per customer who has orders and exists in `customers`. Show `first_name`, number of orders, total sales, average order value (2 decimals), last order date, and months between their first and last order (`DATEDIFF(month, ...)`). Highest total first, ties by `customer_id`.", "SELECT c.first_name, COUNT(*), SUM(o.sales) AS total, ROUND(AVG(o.sales), 2), MAX(o.order_date), DATEDIFF(month, MIN(o.order_date), MAX(o.order_date)) FROM orders o JOIN customers c ON c.customer_id = o.customer_id GROUP BY c.customer_id, c.first_name ORDER BY total DESC, c.customer_id", "Join, group by customer, and use MIN and MAX of the date inside DATEDIFF.", { key: 'x1', order: 1 }),
     C("Cohort retention", "Group customer ids in `orders` by the month of their first order (`YYYY-MM`). For each cohort show the month, the number of customers, and how many of them ordered again in a **later** month. Sort by cohort.", "WITH f AS (SELECT customer_id, strftime('%Y-%m', MIN(order_date)) AS c FROM orders GROUP BY customer_id) SELECT f.c, COUNT(DISTINCT f.customer_id), COUNT(DISTINCT CASE WHEN strftime('%Y-%m', o.order_date) > f.c THEN o.customer_id END) FROM f JOIN orders o ON o.customer_id = f.customer_id GROUP BY f.c ORDER BY f.c", "", { order: 1 })
   ]}
 ];
 
+/* Saved progress uses these ids, so they must never change. Stops from the first version
+   are numbered 1 to 18, later ones have a key. Challenges added later have a key too. */
+let stopNo = 0;
 WORLDS.forEach((w, i) => {
   w.id = i + 1;
+  w.key ??= ++stopNo;
+  let n = 0;
   w.ch.forEach((c, j) => {
-    c.id = `${i + 1}-${j + 1}`; c.world = w;
+    c.id = `${w.key}-${c.key || ++n}`; c.world = w;
     c.boss = j === w.ch.length - 1;
     c.xp = c.boss ? 40 + w.tier * 20 : 10 + w.tier * 5;
   });
 });
 const ALL = WORLDS.flatMap(w => w.ch);
+/* Position of a stop by its key. */
+const at = key => WORLDS.findIndex(w => w.key === key);
